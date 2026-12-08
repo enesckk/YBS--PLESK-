@@ -96,12 +96,15 @@ sqlcmd -S "(localdb)\mssqllocaldb" -Q "BACKUP DATABASE [PersonelYonetimDb] TO DI
 
 ## Plesk / yayın
 
-1. `ASPNETCORE_ENVIRONMENT=Production` ayarlayın.
-2. Secret’ları panel ortam değişkenlerinden verin (repo’ya yazmayın).
-3. CORS: `Cors:AllowedOrigins` içine canlı frontend URL ekleyin.
-4. HTTPS zorunlu; HTTP→HTTPS yönlendirme açık kalsın.
-5. `App_Data` yazılabilir olsun (uploads + dp-keys).
-6. Windows’ta `ProtectDataProtectionKeys=true` bırakın.
+Arayüz, harita dosyaları ve `/api` aynı uygulamadan, alan adının kökünde sunulur. Yayın kaynağı `enesckk/YBS--PLESK-` reposunun `main` dalıdır.
+
+**Linux / Docker.** Kökteki `Dockerfile` ile imajı derleyin. Container'ın `10000` portunu yalnızca Plesk proxy'sinin erişebileceği şekilde yayınlayın. Plesk'te alan adına TLS sertifikası atayın ve HTTP'yi HTTPS'ye yönlendirin. Nginx istekleri uygulamaya iletirken `X-Forwarded-Proto` ve `X-Forwarded-For` başlıklarını kendi bağlantı bilgileriyle oluşturmalı veya güvenilir proxy zincirini koruyarak eklemeli. `ReverseProxy__KnownProxies__0` değişkenine uygulamanın TCP bağlantısında gördüğü Plesk proxy IP'sini verin. Container içinden görülen adres Docker ağ geçidi olabilir. Nginx istek gövdesi sınırını en az `42m` olarak ayarlayın.
+
+**Windows / IIS.** .NET 10 SDK ve Node.js ile `scripts/package-azure-free.sh /mutlak/yol/ybs-plesk.zip` komutunu çalıştırın. ZIP, arayüzü ve kendi .NET çalışma zamanını içerir. Plesk sunucusunda IIS için ASP.NET Core Module V2 kurulu olmalı. ZIP'i alan adının uygulama köküne çıkarın. Paketteki `web.config` IIS istek boyutu sınırını 42 MiB olarak ayarlar.
+
+**Üretim ortamı.** `ASPNETCORE_ENVIRONMENT=Production`, veritabanı bağlantısı, JWT imza anahtarı, TCKN arama anahtarı ve ilk admin parolasını sunucu üzerinden tanımlayın. Linux'ta Data Protection için `Security__DataProtectionCertificateBase64` ve `Security__DataProtectionCertificatePassword` zorunludur. PostgreSQL seçeneği Data Protection anahtarlarını veritabanında tutar ve özel Supabase Storage bucket'ı gerektirir. SQL Server seçeneğinde `Security__DataProtectionKeysPath` ve `FileStorage__RootPath` için yayın klasörü dışında kalıcı, yazılabilir dizinler verin. Windows'ta DPAPI kullanıldığında anahtarların erişimi makineye bağlıdır. Mevcut veri taşınırken TCKN arama anahtarını ve mevcut anahtar halkasına erişimi koruyun.
+
+Yayın sonrası `/api/health`, giriş, oturum yenileme, doğrudan alt sayfa, dosya yükleme/indirme ve yeniden başlatmada depolama erişimini doğrulayın. Uygulama açılışta migration çalıştırdığı için mevcut üretim veritabanını önce yedekleyin.
 
 ## Şifre politikası
 
@@ -124,12 +127,11 @@ Render Free'nin yerel diski kalıcı değildir; dosyaları veya Data Protection 
 1. Azure'da SQL Database'i **Start free** ile oluşturun. Sunucu oturumunu ve veritabanı adını not edin. SQL ağ güvenlik duvarına yalnızca App Service'in gerekli çıkış IP'lerini ekleyin; bağlantı dizesinde `Encrypt=True;TrustServerCertificate=False` kullanın. Veritabanı için otomatik aylık durdurmayı seçin.
 2. Windows **F1** App Service oluşturun. Ücretli plana yükselten `Always On`, özel alan adı veya başka bir eklentiyi etkinleştirmeyin. Varsayılan `azurewebsites.net` HTTPS adresini kullanın. App Service'in kalıcı `%HOME%` alanı dosyaları yeniden başlatmalarda korur; F1 depolama kotasını takip edin. [Azure App Service kalıcı alan](https://learn.microsoft.com/en-us/azure/app-service/operating-system-functionality).
 3. App Service ortam değişkenlerini ayarlayın: `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__DefaultConnection`, `Jwt__SigningKey` (en az 32 rastgele karakter), `Security__NationalIdHashPepper` (sabit rastgele değer), `Seed__AdminPassword` (güçlü ilk parola), `Security__DataProtectionKeysPath=D:\home\data\dp-keys`, `FileStorage__RootPath=D:\home\data\uploads`, `Security__DataProtectionCertificateBase64` ve `Security__DataProtectionCertificatePassword`. PFX sertifikasını özel anahtarıyla ve parolasıyla güvenli yedekleyin. Azure'da sertifika verilirse uygulama DPAPI yerine bunu kullanır; böylece uygulama farklı makineye taşınsa da mevcut kayıtlar okunabilir.
-4. Mac/Linux'ta güncel .NET 9 SDK ile `scripts/package-azure-free.sh /mutlak/yol/yonetim-bilgi-azure.zip` komutu Vite arayüzünü ve Windows için kendi .NET çalışma zamanını içeren API'yi tek ZIP olarak hazırlar. Betik, .NET 9.0.20'den eski güvenlik yamalı çalışma zamanını reddeder; ayrı SDK kurduysanız `DOTNET_BIN=/yol/dotnet` verin. Azure CLI'da `az webapp deploy --resource-group <grup> --name <uygulama> --src-path <zip>` ile yayınlayın. ZIP'in kökünde `PersonelYonetim.Api.exe`, `web.config` ve `wwwroot/index.html` olmalıdır.
+4. Mac/Linux'ta .NET 10 SDK ile `scripts/package-azure-free.sh /mutlak/yol/yonetim-bilgi-azure.zip` komutu Vite arayüzünü ve Windows için kendi .NET çalışma zamanını içeren API'yi tek ZIP olarak hazırlar. Ayrı SDK kurduysanız `DOTNET_BIN=/yol/dotnet` verin. Azure CLI'da `az webapp deploy --resource-group <grup> --name <uygulama> --src-path <zip>` ile yayınlayın. ZIP'in kökünde `PersonelYonetim.Api.exe`, `web.config` ve `wwwroot/index.html` olmalıdır.
 5. `https://<uygulama>.azurewebsites.net/api/health` SQL bağlantısını doğrulamalı. Ardından aynı adreste giriş, sayfa yenileme, oturum yenileme, doğrudan alt sayfa, dosya yükleme/indirme ve yeniden başlatmadan sonra veri/oturum korunmasını test edin. `/api/olmayan` gibi bilinmeyen API yolu `404` dönmelidir.
 
 Yerel makinedeki mevcut SQL Server veritabanını otomatik olarak canlıya taşımayın. Test veritabanında göç ve veri doğrulaması tamamlanmadan gerçek personel kayıtlarını yüklemeyin.
 
-.NET 9 desteği [10 Kasım 2026'da sona eriyor](https://dotnet.microsoft.com/en-us/platform/support/policy); bu tarihten önce .NET 10 LTS'ye geçiş ve yeniden test planlanmalıdır.
 
 ## Render Free + Supabase yayını
 

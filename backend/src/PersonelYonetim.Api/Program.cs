@@ -1,4 +1,6 @@
 using System.IO.Compression;
+using System.Net;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.StaticFiles;
 using PersonelYonetim.Application;
@@ -9,6 +11,20 @@ using PersonelYonetim.Api.Middleware;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
+var trustedProxies = builder.Configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>()
+    ?.Select(IPAddress.Parse).ToArray();
+if (trustedProxies is { Length: > 0 })
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        foreach (var proxy in trustedProxies)
+            options.KnownProxies.Add(proxy);
+    });
+}
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -54,6 +70,9 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 await DbSeeder.SeedAsync(app.Services);
+
+if (trustedProxies is { Length: > 0 })
+    app.UseForwardedHeaders();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 

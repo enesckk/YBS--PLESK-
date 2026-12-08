@@ -5,14 +5,14 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY backend/ backend/
 COPY frontend/public/geo/ frontend/public/geo/
 RUN dotnet publish backend/src/PersonelYonetim.Api/PersonelYonetim.Api.csproj \
     -c Release -o /publish --nologo
 
-FROM mcr.microsoft.com/dotnet/aspnet:9.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /publish/ ./
 COPY --from=frontend-build /frontend/dist/ ./wwwroot/

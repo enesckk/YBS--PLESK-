@@ -6,7 +6,7 @@
 
 <br/>
 
-[![.NET](https://img.shields.io/badge/.NET-9.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
@@ -153,7 +153,7 @@ flowchart TB
     </td>
     <td align="center" width="110">
       <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/dotnetcore/dotnetcore-original.svg" width="48" height="48" alt=".NET" /><br/>
-      <sub><b>.NET 9</b></sub>
+      <sub><b>.NET 10</b></sub>
     </td>
     <td align="center" width="110">
       <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" width="48" height="48" alt="React" /><br/>
@@ -187,7 +187,7 @@ flowchart TB
 <td valign="top" width="50%">
 
 ### Backend
-- **.NET 9 / ASP.NET Core** Web API
+- **.NET 10 / ASP.NET Core** Web API
 - **Clean Architecture** (Domain → Application → Infrastructure → API)
 - **Entity Framework Core** (MSSQL / LocalDB)
 - **JWT** access tokens + **HttpOnly** refresh cookies
@@ -250,7 +250,7 @@ Permissions are grouped by domain (Personnel, Sensitive Field, Task, Profile, No
 
 | Tool | Version |
 | --- | --- |
-| [.NET SDK](https://dotnet.microsoft.com/download) | `9.0.x` |
+| [.NET SDK](https://dotnet.microsoft.com/download) | `10.0.x` |
 | [Node.js](https://nodejs.org/) | `22.x` |
 | SQL Server | LocalDB or full instance |
 
